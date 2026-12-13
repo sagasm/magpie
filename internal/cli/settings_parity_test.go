@@ -290,6 +290,7 @@ var notYet = map[string]string{
 	"POST /api/agents/disconnect-offline/{id}":   A,  // api.go
 	"POST /api/agents/rescan":                    A,  // api.go
 	"POST /api/agents/restart/{id}":              A,  // api.go
+	"POST /api/agents/set-bin/{id}":              A,  // api.go: the Agents page's 配置路径, which points an agent at a program on this computer
 	"POST /api/agents/stage/{id}":                A,  // api.go
 	"POST /api/agents/telemetry/{id}":            A,  // api.go
 	"POST /api/cli":                              A,  // api.go

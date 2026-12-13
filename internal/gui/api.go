@@ -1884,6 +1884,27 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		}
 		writeJSON(rw, state())
 	})
+	// points an agent at a program on this computer (the Agents page's
+	// 配置路径): an empty bin takes the path back. The agent is looked for
+	// again at once, so one magpie hadn't found is found now.
+	mux.HandleFunc("POST /api/agents/set-bin/{id}", func(rw http.ResponseWriter, r *http.Request) {
+		var in struct{ Bin string }
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			fail(rw, err)
+			return
+		}
+		a, err := agent.Find(r.PathValue("id"))
+		if err != nil {
+			fail(rw, err)
+			return
+		}
+		if err := agent.SetBin(a.ID, strings.TrimSpace(in.Bin)); err != nil {
+			fail(rw, err)
+			return
+		}
+		agent.Rescan()
+		writeJSON(rw, state())
+	})
 	mux.HandleFunc("POST /api/agents/restart/{id}", func(rw http.ResponseWriter, r *http.Request) {
 		a, err := agent.Find(r.PathValue("id"))
 		if err != nil {

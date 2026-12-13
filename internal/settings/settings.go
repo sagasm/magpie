@@ -1526,6 +1526,13 @@ type Settings struct {
 	// or a group's) taken out of an agent's lists one by one, by agent id,
 	// after Visible: a model not named here, a new one among them, is shown.
 	HiddenModels map[string][]string `json:"hiddenModels,omitempty"`
+	// AgentBins are executable paths the user set for agents, by agent id:
+	// the Agents page's "配置路径" points an agent magpie didn't find (or
+	// found at the wrong place) at the program to run on this computer.
+	// Detection takes an agent as installed when its path here is one and it
+	// runs, ahead of the names magpie looks for on PATH. This computer's —
+	// an executable's path is not another machine's (KeepOwn).
+	AgentBins map[string]string `json:"agentBins,omitempty"`
 	// DisabledModels are models turned off for every request through magpie
 	// (#1867), each an exact id or a glob ("*fable*"), matched ignoring case
 	// against "<provider>/<model>" and the bare model id: they are left out
@@ -2458,6 +2465,7 @@ func (s *Settings) KeepOwn(cur Settings) {
 	s.RequestArchiveLocal, s.RequestArchiveLocalMB = cur.RequestArchiveLocal, cur.RequestArchiveLocalMB
 	s.AgentsHere = cur.AgentsHere
 	s.ClientLooks = cur.ClientLooks // the clients' words and icons are this computer's
+	s.AgentBins = cur.AgentBins     // an executable's path is this computer's
 	// the agents' telemetry is in this computer's files, turned off by
 	// this computer's switch
 	s.AgentTelemetryOff = cur.AgentTelemetryOff

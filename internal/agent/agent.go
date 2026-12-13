@@ -548,10 +548,42 @@ type Agent struct {
 // program's (binPast). "" for an agent with no Bin, and when every one
 // found is another program's.
 func (a *Agent) ownBin() string {
+	// A path the user set for this agent (settings' AgentBins, the Agents
+	// page's 配置路径) is taken first, when it resolves to a program, so an
+	// agent magpie didn't find on its own is found here.
+	if p := settings.Shared().AgentBins[a.ID]; p != "" {
+		if b, err := proc.LookPath(p); err == nil {
+			return b
+		}
+	}
 	if a.Bin == "" {
 		return ""
 	}
 	return binPast(binAt(a.Bin), a.Bin, a.binNot)
+}
+
+// SetBin points an agent at a program on this computer (the Agents page's
+// 配置路径), by the agent's id: an empty bin takes the path back, and magpie
+// looks for the agent's own command again. The path is kept on this computer
+// (settings' AgentBins, a KeepOwn field) and read by ownBin when the agent is
+// detected, ahead of the names magpie looks for on PATH. Call Rescan after it
+// so an agent magpie hadn't found is found now.
+func SetBin(id, bin string) error {
+	s, err := settings.SharedChecked()
+	if err != nil {
+		return err
+	}
+	bins := make(map[string]string, len(s.AgentBins)+1)
+	for k, v := range s.AgentBins {
+		bins[k] = v
+	}
+	if bin == "" {
+		delete(bins, id)
+	} else {
+		bins[id] = bin
+	}
+	s.AgentBins = bins
+	return settings.Save(s)
 }
 
 // Running reports whether a process whose command line matches any pattern

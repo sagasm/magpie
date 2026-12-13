@@ -4014,6 +4014,8 @@ function openAgentMenu(anchor, a, inFold, at) {
         ...(a.fields.length ? [{ name: HERE, icon: isHere(a) ? CHECK : HERE_GLYPH, sep: !agentPrefsOf(a), tip: t(HERE_TIP, { agent: a.name }), run: () => setAgentHere(a, !isHere(a)) }] : []),
         // a variable for it alone, the Library's (plugins/library/client.js)
         ...window.agentEnvActs?.(a) || [],
+        // 配置路径: say where the program is, when magpie doesn't find it
+        { name: "Set program path…", icon: LAUNCH_GLYPH, sep: true, run: () => askSetBin(a) },
         // for a config rewritten in a way magpie can't see: set it again anyway
         ...(reapply ? [{ name: "Apply again", icon: REAPPLY, sep: true, run: () => reapplyAgent(a) }] : []),
         ...(a.drift?.kind === "replaced" ? [{ name: "Keep current settings", icon: CHECK, run: () => keepAgent(a) }] : []),
@@ -4026,6 +4028,47 @@ function openAgentMenu(anchor, a, inFold, at) {
       ];
   openRowMenu(anchor, acts, at);
 }
+
+// askSetBin: 配置路径 — say where magpie finds an agent's program on this
+// computer, by its own path or name, when magpie doesn't find it (or to
+// override where it looks). Saved to settings' agentBins; the route rescans,
+// so an agent magpie hadn't found appears at once.
+window.askSetBin = function askSetBin(a) {
+  const ed = el("div", "editor agent-bin-ask");
+  const head = el("div", "ehead");
+  head.append(icon(a.icon), el("b", "", t("Set {agent}'s program", { agent: a.name })));
+  const cur = state.settings?.agentBins?.[a.id] || "";
+  const path = input(cur, a.command || a.id);
+  const err = el("p", "editor-error");
+  err.setAttribute("role", "alert");
+  const bar = el("div", "bar");
+  const cancel = el("button", "text", t("Cancel"));
+  cancel.onclick = cancelAsk;
+  const go = el("button", "text primary", t("Save"));
+  go.onclick = async (e) => {
+    e.stopPropagation();
+    go.disabled = true;
+    go.classList.add("busy");
+    try {
+      state = await api("agents/set-bin/" + encodeURIComponent(a.id), { bin: path.value.trim() });
+      closeConfirmAsk();
+      renderAgents();
+      saidOk(t("Saved {agent}'s program", { agent: a.name }));
+    } catch (x) {
+      err.textContent = t(x.message);
+      go.classList.remove("busy");
+      go.disabled = false;
+    }
+  };
+  path.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go.click(); };
+  bar.append(el("span", "grow"), cancel, go);
+  ed.append(head, el("p", "lib-confirm", t("Where magpie looks for {agent}'s program on this computer. Leave empty for magpie to look again.", { agent: a.name })), ...field(t("Program path or name"), path), err, bar);
+  confirmAsk = ed;
+  openModal(ed);
+  $("#modal").classList.add("lib");
+  path.focus(NO_SCROLL);
+};
+
 // openRowMenu: a small menu of acts under anchor, the one an agent row's
 // right-click opens, and a model chip's
 function openRowMenu(anchor, acts, at) {

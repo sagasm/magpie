@@ -377,6 +377,10 @@ func Merge(body []byte, cur settings.Settings, web bool) (settings.Settings, err
 		in.CardHide = cur.CardHide
 	}
 	in.AgentOrder, in.AgentsHidden, in.AgentsShown, in.AgentsHere = cur.AgentOrder, cur.AgentsHidden, cur.AgentsShown, cur.AgentsHere
+	// and the executable path the Agents page's 配置路径 sets for an agent, keyed by
+	// agent id and set on its own (agents/set-bin), not by this page: a save here
+	// keeps what the user set, the way it keeps the agents' arrangement above.
+	in.AgentBins = cur.AgentBins
 	in.Window, in.WindowMaximised, in.WindowAt = cur.Window, cur.WindowMaximised, cur.WindowAt // the window's own, as it was last resized and moved
 	in.OnTop = cur.OnTop                                                                       // and pinned on top, by its title bar's pin (window/ontop)
 	// and what other pages keep here: which models an agent is shown, and
