@@ -4000,10 +4000,14 @@ function openAgentMenu(anchor, a, inFold, at) {
     ...a.path && mode != "panel" && !web ? [{ name: "Show settings file", icon: "M4.5 2.5h5l2.5 2.5v8.5h-7.5zM9.5 2.5V5H12", run: () => api("agents/reveal", { agent: a.id }).catch(statusErr) }] : [],
     // another Claude Code, a folder of its own (claudefolder.js; FremontDango on Discord)
     ...a.id == "claude" && mode != "panel" ? [{ name: "Add another Claude Code…", icon: PLUS, sep: !0, run: () => import("./claudefolder.js").then(() => askClaudeFolder(), statusErr) }] : []];
+  // 配置路径: say where the program is, when magpie doesn't find it. One act
+  // for both menus — the folded one (where an unfound agent lives) and the
+  // row's own — so the fix can't be made in one place and missed in the other.
+  const setBinAct = { name: "Set program path…", icon: LAUNCH_GLYPH, sep: true, run: () => askSetBin(a) };
   const acts = inFold && isHidden(a)
     ? [{ name: "Show", icon: EYE, run: () => setAgentHidden(a, false) }]
     : inFold
-    ? [{ name: "Hide", icon: EYE_OFF, run: () => setAgentHidden(a, true) }, ...term]
+    ? [{ name: "Hide", icon: EYE_OFF, run: () => setAgentHidden(a, true) }, setBinAct, ...term]
     : [
         { name: "Move up", icon: MOVE_UP, key: ALT + "↑", off: i <= 0, run: () => moveAgent(a.id, i - 1) },
         { name: "Move down", icon: MOVE_DOWN, key: ALT + "↓", off: i < 0 || i >= shown.length - 1, run: () => moveAgent(a.id, i + 1) },
@@ -4015,7 +4019,7 @@ function openAgentMenu(anchor, a, inFold, at) {
         // a variable for it alone, the Library's (plugins/library/client.js)
         ...window.agentEnvActs?.(a) || [],
         // 配置路径: say where the program is, when magpie doesn't find it
-        { name: "Set program path…", icon: LAUNCH_GLYPH, sep: true, run: () => askSetBin(a) },
+        setBinAct,
         // for a config rewritten in a way magpie can't see: set it again anyway
         ...(reapply ? [{ name: "Apply again", icon: REAPPLY, sep: true, run: () => reapplyAgent(a) }] : []),
         ...(a.drift?.kind === "replaced" ? [{ name: "Keep current settings", icon: CHECK, run: () => keepAgent(a) }] : []),
